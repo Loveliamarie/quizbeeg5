@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Quizbee - Health & Feelings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+
+        .card-bounce {
+            animation: bounce-in 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+        }
+
+        @keyframes bounce-in {
+            0% { transform: scale(0.9); opacity: 0; }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .reward-box:hover {
+            transform: translateY(-10px) rotate(3deg);
+        }
+        
+        .choice-btn:active {
+            transform: scale(0.98);
+        }
+
+        .reward-reveal {
+            animation: reveal 0.4s ease-out forwards;
+        }
+
+        @keyframes reveal {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <!-- Score Header -->
+    <div class="fixed top-4 left-0 right-0 flex justify-between px-4 md:px-8 z-10">
+        <div class="bg-white px-4 md:px-6 py-2 rounded-full shadow-lg border-2 border-blue-500">
+            <span class="text-blue-600 font-bold">SCORE: </span>
+            <span id="score-display" class="text-xl md:text-2xl font-black text-gray-800">0</span>
+        </div>
+        <div class="bg-white px-4 md:px-6 py-2 rounded-full shadow-lg border-2 border-purple-500">
+            <span class="text-purple-600 font-bold tracking-widest">HEALTH QUIZ 🏥</span>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <main id="game-container" class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6 md:p-8 card-bounce border-b-8 border-gray-200">
+        
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-100 h-3 rounded-full mb-8 overflow-hidden">
+            <div id="progress-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Question View -->
+        <div id="question-view">
+            <div class="flex justify-center mb-6 floating" id="icon-container">
+                <!-- Icon will be injected here -->
+            </div>
+            
+            <h2 id="question-text" class="text-2xl md:text-4xl font-extrabold text-center text-gray-800 leading-tight mb-8">
+                Loading question...
+            </h2>
+
+            <div id="action-area" class="flex flex-col items-center gap-4">
+                <button id="show-choices-btn" class="bg-blue-600 hover:bg-blue-700 text-white text-xl font-bold py-4 px-10 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95">
+                    Show Choices
+                </button>
+            </div>
+
+            <div id="choices-grid" class="hidden grid grid-cols-1 gap-3 md:gap-4 mt-8">
+                <!-- Choices will be injected here -->
+            </div>
+        </div>
+
+        <!-- Reward View -->
+        <div id="reward-view" class="hidden text-center">
+            <div class="text-6xl mb-4">🌟</div>
+            <h3 class="text-3xl font-black text-green-600 mb-2">CORRECT!</h3>
+            <p class="text-gray-600 text-lg mb-8">Pick a mystery gift to get your points!</p>
+            
+            <div class="grid grid-cols-3 gap-4 mb-8">
+                <button onclick="pickReward(0)" class="reward-box transition-all bg-yellow-400 p-6 rounded-2xl shadow-lg border-b-4 border-yellow-600 text-5xl hover:scale-105">🎁</button>
+                <button onclick="pickReward(1)" class="reward-box transition-all bg-yellow-400 p-6 rounded-2xl shadow-lg border-b-4 border-yellow-600 text-5xl hover:scale-105">🎁</button>
+                <button onclick="pickReward(2)" class="reward-box transition-all bg-yellow-400 p-6 rounded-2xl shadow-lg border-b-4 border-yellow-600 text-5xl hover:scale-105">🎁</button>
+            </div>
+            <p id="reward-message" class="font-bold text-xl h-8"></p>
+        </div>
+
+        <!-- Feedback Footer -->
+        <div id="feedback-footer" class="hidden mt-8 pt-6 border-t border-gray-100 flex justify-between items-center">
+            <button id="back-btn" class="text-gray-400 hover:text-gray-600 font-semibold flex items-center gap-2 transition-colors">
+                ← Review Answer
+            </button>
+            <button id="next-btn" class="bg-gray-800 text-white px-8 py-3 rounded-xl font-bold hover:bg-black transition-all shadow-lg active:scale-95">
+                Next Question →
+            </button>
+        </div>
+    </main>
+
+    <!-- Review Modal Overlay -->
+    <div id="review-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
+            <h3 class="text-xl font-bold mb-4">Question Review 🧐</h3>
+            <div id="review-content" class="space-y-4"></div>
+            <button onclick="closeReview()" class="mt-6 w-full bg-blue-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-blue-700">Got it!</button>
+        </div>
+    </div>
+
+    <!-- Final Score Screen -->
+    <div id="final-screen" class="hidden flex flex-col items-center">
+        <div class="text-8xl mb-6">🏆</div>
+        <h2 class="text-4xl font-black text-gray-800 mb-2 text-center">Great Job!</h2>
+        <p class="text-xl text-gray-600 mb-8 text-center">You've mastered the health quiz!</p>
+        <div class="bg-white p-8 rounded-3xl shadow-xl border-2 border-blue-100 text-center mb-8 min-w-[240px]">
+            <p class="text-gray-500 uppercase tracking-widest font-bold">Your Total Score</p>
+            <p id="final-score" class="text-7xl font-black text-blue-600">0</p>
+        </div>
+        <button onclick="location.reload()" class="bg-blue-600 text-white text-xl font-bold py-4 px-12 rounded-2xl shadow-xl hover:bg-blue-700 transition-all hover:scale-105">Restart Quiz</button>
+    </div>
+
+    <script>
+        const icons = {
+            fever: `<svg class="w-24 h-24 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="M10 9h4"/></svg>`,
+            headache: `<svg class="w-24 h-24 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7v1l1 2v5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5l1-2V9a7 7 0 0 0-7-7z"/><path d="M8 9h8"/><path d="M10 13h4"/></svg>`,
+            feet: `<svg class="w-32 h-24 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 11c0-2 1-4 3-4s3 2 3 4v8H4v-8z" fill="#e0e7ff" />
+                <circle cx="4.5" cy="5" r="0.8" fill="currentColor"/><circle cx="6.5" cy="4" r="0.8" fill="currentColor"/><circle cx="8.5" cy="4.5" r="0.8" fill="currentColor"/><circle cx="10" cy="6" r="0.8" fill="currentColor"/>
+                <path d="M14 11c0-2 1-4 3-4s3 2 3 4v8h-6v-8z" fill="#e0e7ff" />
+                <circle cx="14.5" cy="5" r="0.8" fill="currentColor"/><circle cx="16.5" cy="4" r="0.8" fill="currentColor"/><circle cx="18.5" cy="4.5" r="0.8" fill="currentColor"/><circle cx="20" cy="6" r="0.8" fill="currentColor"/>
+            </svg>`,
+            nose: `<svg class="w-24 h-24 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h10"/><path d="M12 3v18"/><path d="M9 14a3 3 0 0 1 6 0"/></svg>`,
+            tooth: `<svg class="w-24 h-24 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3C4.239 3 2 5.239 2 8c0 3.866 5 13 10 13s10-9.134 10-13c0-2.761-2.239-5-5-5-2.01 0-3.733 1.189-4.5 2.914C11.733 4.189 10.01 3 8 3z"/></svg>`,
+            spelling: `<svg class="w-24 h-24 text-yellow-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 3.32-3.32"/><path d="m17 14-7-7 3.32-3.32"/><path d="m13.5 17.5 4.5-4.5"/><path d="m14.5 12.5 4.5-4.5"/></svg>`
+        };
+
+        const questions = [
+            {
+                q: "What's wrong? 🌡️",
+                choices: ["I am sad.", "I have a fever.", "My foot hurts."],
+                correct: 1,
+                icon: icons.fever
+            },
+            {
+                q: "What's wrong with your sister? 🤕",
+                choices: ["She has a headache.", "I have a headache.", "He has a headache."],
+                correct: 0,
+                icon: icons.headache
+            },
+            {
+                q: "What's wrong with Anna? 🦶🦶",
+                choices: ["Anna's foot hurts.", "Anna's feet hurt.", "Anna has a runny nose."],
+                correct: 1,
+                icon: icons.feet
+            },
+            {
+                q: "Arrange the sentence: runny/ I/ nose/ have/ a 🤧",
+                choices: ["I have a nose runny.", "I have runny a nose.", "I have a runny nose."],
+                correct: 2,
+                icon: icons.nose
+            },
+            {
+                q: "Arrange the sentence: has/a/fever/He 🌡️",
+                choices: ["He has a fever.", "Fever a has he.", "He fever has a."],
+                correct: 0,
+                icon: icons.fever
+            },
+            {
+                q: "Choose the correct spelling: I have a _____ 📝",
+                choices: ["fever", "feevr", "fiver"],
+                correct: 0,
+                icon: icons.spelling
+            },
+            {
+                q: "Choose the correct spelling: He has a ______. 🦷",
+                choices: ["teethache", "toothache", "tothoache"],
+                correct: 1,
+                icon: icons.tooth
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let currentRewards = [];
+
+        const questionView = document.getElementById('question-view');
+        const choicesGrid = document.getElementById('choices-grid');
+        const showChoicesBtn = document.getElementById('show-choices-btn');
+        const rewardView = document.getElementById('reward-view');
+        const feedbackFooter = document.getElementById('feedback-footer');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const rewardBoxes = document.querySelectorAll('.reward-box');
+        const rewardMessage = document.getElementById('reward-message');
+
+        function initQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('icon-container').innerHTML = q.icon;
+            
+            questionView.classList.remove('hidden');
+            choicesGrid.classList.add('hidden');
+            showChoicesBtn.classList.remove('hidden');
+            rewardView.classList.add('hidden');
+            feedbackFooter.classList.add('hidden');
+            rewardMessage.innerText = '';
+            
+            choicesGrid.innerHTML = '';
+            q.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = "choice-btn w-full text-left p-5 rounded-2xl border-2 border-gray-100 hover:border-blue-500 hover:bg-blue-50 transition-all font-bold text-lg flex justify-between items-center group";
+                btn.innerHTML = `<span>${choice}</span><span class="opacity-0 group-hover:opacity-100 transition-opacity">✨</span>`;
+                btn.onclick = () => handleAnswer(index);
+                choicesGrid.appendChild(btn);
+            });
+
+            progressBar.style.width = `${((currentQuestion) / questions.length) * 100}%`;
+        }
+
+        showChoicesBtn.onclick = () => {
+            showChoicesBtn.classList.add('hidden');
+            choicesGrid.classList.remove('hidden');
+        };
+
+        function handleAnswer(index) {
+            const q = questions[currentQuestion];
+            const buttons = choicesGrid.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            if (index === q.correct) {
+                buttons[index].classList.replace('border-gray-100', 'border-green-500');
+                buttons[index].classList.add('bg-green-500', 'text-white');
+                setTimeout(() => showRewardSelection(), 700);
+            } else {
+                buttons[index].classList.replace('border-gray-100', 'border-red-500');
+                buttons[index].classList.add('bg-red-500', 'text-white');
+                buttons[q.correct].classList.add('border-green-500', 'bg-green-50', 'text-green-700');
+                feedbackFooter.classList.remove('hidden');
+            }
+        }
+
+        function showRewardSelection() {
+            questionView.classList.add('hidden');
+            rewardView.classList.remove('hidden');
+            feedbackFooter.classList.add('hidden'); 
+            rewardBoxes.forEach(box => {
+                box.innerHTML = '🎁';
+                box.className = "reward-box transition-all bg-yellow-400 p-6 rounded-2xl shadow-lg border-b-4 border-yellow-600 text-5xl hover:scale-105 active:scale-95";
+                box.disabled = false;
+            });
+            const pool = [2, 3, 5, 0];
+            currentRewards = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+        }
+
+        function pickReward(selectedIndex) {
+            const value = currentRewards[selectedIndex];
+            score += value;
+            scoreDisplay.innerText = score;
+            rewardBoxes.forEach((box, i) => {
+                const val = currentRewards[i];
+                box.disabled = true;
+                box.classList.remove('bg-yellow-400', 'border-yellow-600');
+                if (val === 0) {
+                    box.innerHTML = '💣';
+                    box.classList.add('bg-red-100', 'border-red-300');
+                } else {
+                    box.innerHTML = `+${val}`;
+                    box.classList.add('bg-green-100', 'border-green-300', 'text-green-700', 'font-black');
+                }
+                if (i === selectedIndex) {
+                    box.classList.add('reward-reveal', 'ring-4', 'ring-blue-400');
+                    rewardMessage.innerText = val === 0 ? "Oh no! A bomb! 💣" : `Great pick! You got +${val} points! 🏆`;
+                    rewardMessage.className = `font-bold text-xl h-8 ${val === 0 ? 'text-red-500' : 'text-blue-600'}`;
+                }
+            });
+            feedbackFooter.classList.remove('hidden');
+        }
+
+        document.getElementById('next-btn').onclick = () => {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                initQuestion();
+            } else {
+                showFinalScore();
+            }
+        };
+
+        document.getElementById('back-btn').onclick = () => {
+            const q = questions[currentQuestion];
+            const reviewContent = document.getElementById('review-content');
+            reviewContent.innerHTML = `
+                <div class="p-4 bg-blue-50 rounded-2xl mb-4 border border-blue-100">
+                    <p class="text-blue-500 text-xs font-black uppercase tracking-wider mb-1">Question</p>
+                    <p class="text-lg font-bold text-gray-800">${q.q}</p>
+                </div>
+                <div class="p-4 bg-green-50 rounded-2xl border border-green-100">
+                    <p class="text-green-600 text-xs font-black uppercase tracking-wider mb-1">Correct Answer</p>
+                    <p class="text-lg font-bold text-green-800">${q.choices[q.correct]}</p>
+                </div>`;
+            document.getElementById('review-modal').classList.remove('hidden');
+        };
+
+        function closeReview() { document.getElementById('review-modal').classList.add('hidden'); }
+        function showFinalScore() {
+            document.getElementById('game-container').classList.add('hidden');
+            document.getElementById('final-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            progressBar.style.width = '100%';
+        }
+        window.onload = initQuestion;
+    </script>
+</body>
+</html>
